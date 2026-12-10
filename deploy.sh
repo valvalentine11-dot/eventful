@@ -1,8 +1,7 @@
-#!/usr/bin/env bash
+
 set -Eeuo pipefail
 
-# Eventful one-command installer for a fresh Ubuntu 22.04/24.04 VPS.
-# Run from the extracted project root: sudo bash deploy.sh
+
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_USER="${SUDO_USER:-$USER}"
 DB_NAME="eventful"
@@ -18,7 +17,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y curl ca-certificates gnupg build-essential nginx mysql-server redis-server openssl
 
-# Node.js 22 LTS
+
 if ! command -v node >/dev/null || [[ "$(node -v | cut -d. -f1)" != "v22" ]]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y nodejs
@@ -26,7 +25,7 @@ fi
 npm install -g pm2
 systemctl enable --now mysql redis-server nginx
 
-# Create database and restricted local DB user.
+
 mysql <<SQL
 CREATE DATABASE IF NOT EXISTS ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASS}';
@@ -62,7 +61,7 @@ cd "$APP_DIR/frontend"
 npm install
 npm run build
 
-# Nginx serves the SPA and proxies /api to the Node service on port 5000.
+
 cat > /etc/nginx/sites-available/eventful <<NGINX
 server {
  listen 80 default_server;
@@ -80,31 +79,11 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl reload nginx
 
-# Run app as the invoking non-root account where possible.
+
 chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
 su - "$APP_USER" -c "cd '$APP_DIR/backend' && pm2 delete eventful-api >/dev/null 2>&1 || true; cd '$APP_DIR/backend' && pm2 start dist/server.js --name eventful-api --update-env"
 su - "$APP_USER" -c "pm2 save && pm2 startup systemd -u '$APP_USER' --hp '/home/$APP_USER'" | tail -n 1 | bash || true
 
 cat <<INFO
 
-============================================================
- EVENTFUL DEPLOYMENT COMPLETE
-============================================================
- Website:       http://${SERVER_IP}
- API health:    http://${SERVER_IP}/api/health
- Swagger docs:  http://${SERVER_IP}/api/docs
- Node port:     5000 (proxied through Nginx)
 
- IMPORTANT NEXT STEPS:
- 1. Edit ${APP_DIR}/backend/.env and replace PAYSTACK_SECRET_KEY
-    with your Paystack TEST secret key (starts with sk_test_).
- 2. Restart API: sudo -u ${APP_USER} pm2 restart eventful-api
- 3. Open TCP port 80 in your VPS firewall/security group.
- 4. For production, point a domain to this server and enable HTTPS
-    with: sudo apt install certbot python3-certbot-nginx
-    sudo certbot --nginx -d your-domain.com
-
- Database password: ${DB_PASS}
- Save it securely; it is also stored in backend/.env.
-============================================================
-INFO
