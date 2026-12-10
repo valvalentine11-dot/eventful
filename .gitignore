@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+backend/.env
+coverage/
+*.log
+backend/node_modules/
+frontend/node_modules/

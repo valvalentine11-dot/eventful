@@ -1,0 +1,33 @@
+
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import './style.css';
+
+class ErrorBoundary extends React.Component<
+  React.PropsWithChildren,
+  { error: string | null }
+> {
+  state = { error: null as string | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error: error.message || String(error) };
+  }
+
+  render() {
+    if (this.state.error) {
+      return React.createElement(
+        'pre',
+        { style: { padding: 25, color: '#b91c1c', whiteSpace: 'pre-wrap' } },
+        'EVENTFUL FRONTEND ERROR:\n' + this.state.error
+      );
+    }
+    return this.props.children;
+  }
+}
+
+createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>
+);

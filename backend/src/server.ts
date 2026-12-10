@@ -1,0 +1,2 @@
+import 'dotenv/config';import {app} from './app';import {prisma} from './config/db';import {redis} from './config/redis';import {startReminderJob} from './jobs/reminders';
+const port=Number(process.env.PORT||5000);async function start(){await prisma.$connect();if(redis)try{await redis.connect()}catch(e){console.warn('Redis unavailable; cache disabled',e)}startReminderJob();app.listen(port,'0.0.0.0',()=>console.log(`Eventful API listening on ${port}`))}start().catch(e=>{console.error(e);process.exit(1)});
